@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07070c">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Discord Management — a secure, modular control center for your Discord servers.">
+  <title>Discord Management</title>
+  <link rel="icon" type="image/svg+xml" href="/static/images/logo.svg">
+  <link rel="stylesheet" href="/static/css/dashboard.css?v=0.1.0">
+  <link rel="stylesheet" href="/static/css/components.css?v=0.1.0">
+  <link rel="stylesheet" href="/static/css/pages.css?v=0.1.0">
+  <script type="module" src="/static/js/app.js?v=0.1.0"></script>
+</head>
+<body>
+  <div class="bg-decor" aria-hidden="true">
+    <span class="orb orb-one"></span>
+    <span class="orb orb-two"></span>
+    <span class="orb orb-three"></span>
+    <span class="bg-grid"></span>
+  </div>
+
+  <div id="boot-screen" class="boot-screen" role="status" aria-live="polite">
+    <div class="boot-mark">
+      <img src="/static/images/logo.svg" alt="" width="56" height="56">
+      <span class="boot-ring"></span>
+    </div>
+    <p class="boot-title">Discord Management</p>
+    <p class="boot-subtitle" id="boot-subtitle">Preparing your workspace…</p>
+  </div>
+
+  <!-- ============================== LOGIN ============================== -->
+  <section id="login-view" class="login-view hidden" aria-labelledby="login-title">
+    <div class="login-shell">
+      <div class="login-promo">
+        <div class="brand brand-large">
+          <img src="/static/images/logo.svg" alt="" width="44" height="44">
+          <span class="brand-copy"><strong>Discord</strong><span>Management</span></span>
+        </div>
+        <span class="eyebrow login-eyebrow">Control center · Phase 1</span>
+        <h1 id="login-title">Your server,<br><span class="text-gradient">under control.</span></h1>
+        <p class="login-lead">One calm, secure workspace for Voice Connect and every module that comes next.</p>
+
+        <ul class="login-features">
+          <li>
+            <span class="login-feature-icon" data-icon="mic"></span>
+            <div><strong>Voice Connect</strong><span>Join, move, reconnect and control voice state without typing a single command.</span></div>
+          </li>
+          <li>
+            <span class="login-feature-icon" data-icon="layers"></span>
+            <div><strong>Modular by design</strong><span>Independent modules, per-server settings and room to grow.</span></div>
+          </li>
+          <li>
+            <span class="login-feature-icon" data-icon="activity"></span>
+            <div><strong>Live audit trail</strong><span>Every change is recorded and visible to your server team.</span></div>
+          </li>
+        </ul>
+
+        <div class="login-trust">
+          <span data-icon="lock"></span>
+          <span>OAuth2 secured · Server-side sessions · CSRF protected</span>
+        </div>
+        <div class="login-promo-art" aria-hidden="true">
+          <span class="art-ring art-ring-one"></span>
+          <span class="art-ring art-ring-two"></span>
+          <span class="art-orb"><span data-icon="waveform"></span></span>
+        </div>
+      </div>
+
+      <div class="login-panel">
+        <div class="login-panel-head">
+          <span class="eyebrow">Dashboard access</span>
+          <h2>Sign in to continue</h2>
+          <p>Use your Discord account. Only members with <strong>Manage Server</strong> or <strong>Administrator</strong> can manage a server.</p>
+        </div>
+
+        <div id="login-error" class="alert alert-error hidden" role="alert">
+          <span class="alert-icon" data-icon="alert"></span>
+          <div><strong>Sign-in issue</strong><p id="login-error-text"></p></div>
+        </div>
+
+        <div id="oauth-notice" class="alert alert-warning hidden" role="status">
+          <span class="alert-icon" data-icon="info"></span>
+          <div>
+            <strong>Discord sign-in is not configured yet</strong>
+            <p>Add your Discord OAuth credentials and a dashboard secret key to <code>.env</code>, then restart the app. See <code>README.md</code> for the exact steps.</p>
+          </div>
+        </div>
+
+        <a id="login-button" class="btn btn-discord btn-xl btn-block" href="/auth/login">
+          <span class="discord-mark" data-icon="discord"></span>
+          <span>Continue with Discord</span>
+          <span class="btn-arrow" data-icon="arrow-right"></span>
+        </a>
+
+        <div class="login-divider"><span>What happens next</span></div>
+
+        <ul class="login-points">
+          <li><span data-icon="check"></span><span>You review and approve access on Discord.</span></li>
+          <li><span data-icon="check"></span><span>We read your profile and server list only.</span></li>
+          <li><span data-icon="check"></span><span>Your bot token never leaves the server.</span></li>
+        </ul>
+
+        <p class="login-footnote">This dashboard never posts messages or changes anything on your behalf outside the servers you manage here.</p>
+      </div>
+    </div>
+    <p class="login-copyright">Discord Management <span>•</span> Phase 1 <span>•</span> <span id="login-version">v0.1.0</span></p>
+  </section>
+
+  <!-- ============================== APP ============================== -->
+  <div id="app-view" class="app-shell hidden">
+    <button id="sidebar-backdrop" class="sidebar-backdrop" type="button" aria-label="Close navigation" tabindex="-1"></button>
+
+    <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-head">
+        <a class="brand" href="#/overview" aria-label="Discord Management home">
+          <img src="/static/images/logo.svg" alt="" width="38" height="38">
+          <span class="brand-copy"><strong>Discord</strong><span>Management</span></span>
+        </a>
+        <button id="sidebar-close" class="icon-btn sidebar-close" type="button" aria-label="Close navigation">
+          <span data-icon="x"></span>
+        </button>
+      </div>
+
+      <div class="server-switcher">
+        <label for="guild-select">Managed server</label>
+        <div class="select-wrap select-wrap-dark">
+          <span class="server-switcher-icon" data-icon="server"></span>
+          <select id="guild-select" aria-label="Select a Discord server"></select>
+          <span class="select-chevron" data-icon="chevron-down"></span>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Dashboard pages">
+        <div class="nav-group">
+          <p class="nav-label">Workspace</p>
+          <a class="nav-link" href="#/overview" data-route="overview">
+            <span class="nav-icon" data-icon="grid"></span><span class="nav-text">Overview</span>
+          </a>
+          <a class="nav-link" href="#/server" data-route="server">
+            <span class="nav-icon" data-icon="server"></span><span class="nav-text">Server Management</span>
+          </a>
+        </div>
+        <div class="nav-group">
+          <p class="nav-label">Configuration</p>
+          <a class="nav-link" href="#/voice" data-route="voice">
+            <span class="nav-icon" data-icon="mic"></span><span class="nav-text">Voice Management</span>
+          </a>
+          <a class="nav-link" href="#/verification" data-route="verification">
+            <span class="nav-icon" data-icon="shield-check"></span><span class="nav-text">Verification</span><span class="nav-badge">Soon</span>
+          </a>
+          <a class="nav-link" href="#/tickets" data-route="tickets">
+            <span class="nav-icon" data-icon="ticket"></span><span class="nav-text">Ticket System</span><span class="nav-badge">Soon</span>
+          </a>
+          <a class="nav-link" href="#/moderation" data-route="moderation">
+            <span class="nav-icon" data-icon="gavel"></span><span class="nav-text">Moderation</span><span class="nav-badge">Soon</span>
+          </a>
+          <a class="nav-link" href="#/welcome" data-route="welcome">
+            <span class="nav-icon" data-icon="sparkles"></span><span class="nav-text">Welcome System</span><span class="nav-badge">Soon</span>
+          </a>
+          <a class="nav-link" href="#/autoroles" data-route="autoroles">
+            <span class="nav-icon" data-icon="user-plus"></span><span class="nav-text">Auto Roles</span><span class="nav-badge">Soon</span>
+          </a>
+          <a class="nav-link" href="#/automod" data-route="automod">
+            <span class="nav-icon" data-icon="shield-alert"></span><span class="nav-text">Auto Moderation</span><span class="nav-badge">Soon</span>
+          </a>
+        </div>
+        <div class="nav-group">
+          <p class="nav-label">Insights</p>
+          <a class="nav-link" href="#/logs" data-route="logs">
+            <span class="nav-icon" data-icon="scroll"></span><span class="nav-text">Server Logs</span>
+          </a>
+          <a class="nav-link" href="#/settings" data-route="settings">
+            <span class="nav-icon" data-icon="settings"></span><span class="nav-text">Bot Settings</span>
+          </a>
+        </div>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="user-card">
+          <div id="sidebar-avatar" class="avatar avatar-md"></div>
+          <div class="user-meta">
+            <strong id="sidebar-user-name">—</strong>
+            <span id="sidebar-user-role">Server Administrator</span>
+          </div>
+          <button id="logout-button" class="icon-btn" type="button" aria-label="Sign out" title="Sign out">
+            <span data-icon="logout"></span>
+          </button>
+        </div>
+        <p class="sidebar-version"><span class="status-tiny"></span> Phase 1 <span class="dot-sep">•</span> <span id="sidebar-version">v0.1.0</span></p>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menu-button" class="icon-btn menu-button" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">
+            <span data-icon="menu"></span>
+          </button>
+          <div class="topbar-titles">
+            <p id="topbar-eyebrow" class="eyebrow">Workspace</p>
+            <h1 id="topbar-title">Overview</h1>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div id="bot-status-pill" class="status-pill is-loading" role="status" aria-live="polite">
+            <span class="status-dot"></span><span class="status-text">Checking status</span>
+          </div>
+          <button id="refresh-button" class="btn btn-secondary btn-sm" type="button" title="Refresh this page">
+            <span data-icon="refresh"></span><span class="btn-label">Refresh</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="page-content" class="page-content" tabindex="-1">
+        <div class="page-loading" role="status" aria-live="polite">
+          <span class="spinner"></span><span>Loading workspace…</span>
+        </div>
+      </main>
+
+      <footer class="app-footer">
+        <span>Discord Management <span id="footer-version">v0.1.0</span></span>
+        <span>Phase 1 <span class="dot-sep">•</span> Voice Connect online</span>
+      </footer>
+    </div>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="false"></div>
+
+  <dialog id="confirm-dialog" class="modal" aria-labelledby="confirm-title">
+    <div class="modal-card">
+      <div class="modal-top">
+        <div id="confirm-icon" class="modal-icon"></div>
+        <button id="confirm-x" class="icon-btn modal-close" type="button" aria-label="Close dialog"><span data-icon="x"></span></button>
+      </div>
+      <h2 id="confirm-title">Confirm action</h2>
+      <p id="confirm-message"></p>
+      <div class="modal-actions">
+        <button id="confirm-cancel" class="btn btn-secondary" type="button">Cancel</button>
+        <button id="confirm-ok" class="btn btn-primary" type="button">Confirm</button>
+      </div>
+    </div>
+  </dialog>
+
+  <noscript>
+    <div class="noscript">Discord Management needs JavaScript enabled to run the dashboard.</div>
+  </noscript>
+</body>
+</html>
