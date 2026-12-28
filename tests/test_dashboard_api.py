@@ -244,6 +244,12 @@ def test_unauthenticated_requests_and_security_headers(env):
     assert page.headers["cache-control"] == "no-store"
     assert "default-src 'self'" in page.headers["content-security-policy"]
 
+    health = client.get("/health")
+    assert health.status_code == 200
+    assert health.json() == {"status": "ok"}
+    assert health.headers["cache-control"] == "no-store"
+    assert health.headers["x-content-type-options"] == "nosniff"
+
 
 def test_login_flow_creates_secure_server_side_session(env, monkeypatch):
     login = oauth_login(env, monkeypatch)

@@ -1,8 +1,8 @@
 """Print a secret-free configuration checklist for troubleshooting.
 
-Usage (from the project root, using the virtual environment):
+Usage (from the project root):
 
-    .venv\\Scripts\\python.exe scripts\\check_config.py
+    python3 scripts/check_config.py
 """
 
 from __future__ import annotations

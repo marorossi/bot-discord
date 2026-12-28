@@ -15,7 +15,7 @@ def write_env(tmp_path, content: str, name: str = "test.env"):
 
 def test_defaults_when_env_file_is_empty(tmp_path):
     settings = load_settings(write_env(tmp_path, ""))
-    assert settings.dashboard_host == "127.0.0.1"
+    assert settings.dashboard_host == "0.0.0.0"
     assert settings.dashboard_port == 8000
     assert settings.dashboard_base_url == "http://127.0.0.1:8000"
     assert settings.discord_redirect_uri == "http://127.0.0.1:8000/auth/callback"
@@ -23,7 +23,7 @@ def test_defaults_when_env_file_is_empty(tmp_path):
     assert settings.session_cookie_name == "dm_session"
     assert settings.session_hours == 12
     assert settings.backup_interval_hours == 24
-    assert settings.backup_keep == 14
+    assert settings.backup_keep == 3
     assert settings.log_level == "INFO"
     assert settings.auto_sync_commands is True
     assert settings.dev_guild_id is None
@@ -79,6 +79,28 @@ def test_process_environment_overrides_env_file(tmp_path, monkeypatch):
     assert settings.dashboard_port == 9200
     assert settings.log_level == "DEBUG"
     assert settings.auto_sync_commands is False
+
+
+def test_wispbyte_server_port_and_port_env_resolution(tmp_path, monkeypatch):
+    # Wispbyte SERVER_PORT wins over stale .env DASHBOARD_PORT.
+    path = write_env(tmp_path, "DASHBOARD_PORT=8000\n")
+    monkeypatch.setenv("SERVER_PORT", "25678")
+    assert load_settings(path).dashboard_port == 25678
+
+    # PORT is used when SERVER_PORT is absent.
+    monkeypatch.delenv("SERVER_PORT")
+    monkeypatch.setenv("PORT", "30001")
+    assert load_settings(path).dashboard_port == 30001
+
+    # Explicit process-env DASHBOARD_PORT takes highest priority.
+    monkeypatch.setenv("DASHBOARD_PORT", "9090")
+    assert load_settings(path).dashboard_port == 9090
+
+    # Invalid SERVER_PORT raises a clear ConfigError.
+    monkeypatch.delenv("DASHBOARD_PORT")
+    monkeypatch.setenv("SERVER_PORT", "not-a-port")
+    with pytest.raises(ConfigError, match="SERVER_PORT must be an integer"):
+        load_settings(path)
 
 
 def test_oauth_configured_requires_all_credentials(tmp_path):

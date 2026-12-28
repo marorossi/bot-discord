@@ -1085,10 +1085,10 @@ export function renderSettingsPage(data, prefs, ctx) {
     ? escapeHtml(diagnostics.last_backup_file)
     : 'A backup is created on startup and on the configured schedule.';
   const backupInterval = Number(diagnostics.backup_interval_hours ?? 24);
-  const backupKeep = Number(diagnostics.backup_keep ?? 14);
+  const backupKeep = Number(diagnostics.backup_keep ?? 3);
   const oauthConfigured = Boolean(diagnostics.oauth_configured);
   const autoRefresh = prefs.autoRefresh !== false;
-  const refreshInterval = Number(prefs.refreshInterval) || 15;
+  const refreshInterval = Number(prefs.refreshInterval) || 30;
 
   return `
     <div class="page">

@@ -147,7 +147,7 @@ function loadPrefs() {
   const interval = Number(parsed.refreshInterval);
   return {
     autoRefresh: parsed.autoRefresh !== false,
-    refreshInterval: ALLOWED_INTERVALS.includes(interval) ? interval : 15,
+    refreshInterval: ALLOWED_INTERVALS.includes(interval) ? interval : 30,
   };
 }
 
@@ -455,7 +455,7 @@ function startPolling() {
   if (!state.user || !state.prefs.autoRefresh) return;
   const seconds = ALLOWED_INTERVALS.includes(Number(state.prefs.refreshInterval))
     ? Number(state.prefs.refreshInterval)
-    : 15;
+    : 30;
   state.pollTimer = window.setInterval(pollTick, seconds * 1000);
 }
 

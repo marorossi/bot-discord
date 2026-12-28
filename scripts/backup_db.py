@@ -1,8 +1,8 @@
 """Create a consistent SQLite backup from the command line.
 
-Usage (from the project root, using the virtual environment):
+Usage (from the project root):
 
-    .venv\\Scripts\\python.exe scripts\\backup_db.py
+    python3 scripts/backup_db.py
 """
 
 from __future__ import annotations

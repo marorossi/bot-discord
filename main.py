@@ -90,10 +90,12 @@ async def async_main(
             app,
             host=settings.dashboard_host,
             port=settings.dashboard_port,
+            loop="asyncio",
             log_config=None,
             access_log=False,
             server_header=False,
             proxy_headers=False,
+            timeout_keep_alive=15,
             timeout_graceful_shutdown=10,
         )
     )

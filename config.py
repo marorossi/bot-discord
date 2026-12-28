@@ -160,7 +160,9 @@ class Settings:
         )
 
 
-def _load_env(env_file: str | os.PathLike[str] | None) -> dict[str, str]:
+def _load_env(
+    env_file: str | os.PathLike[str] | None,
+) -> tuple[dict[str, str], dict[str, str]]:
     path = Path(env_file) if env_file is not None else ENV_PATH
     file_values: dict[str, str] = {}
     if path.exists():
@@ -178,6 +180,8 @@ def _load_env(env_file: str | os.PathLike[str] | None) -> dict[str, str]:
         "DASHBOARD_BASE_URL",
         "DASHBOARD_HOST",
         "DASHBOARD_PORT",
+        "SERVER_PORT",
+        "PORT",
         "DASHBOARD_SECRET_KEY",
         "DASHBOARD_COOKIE_SECURE",
         "DASHBOARD_SESSION_COOKIE",
@@ -192,16 +196,40 @@ def _load_env(env_file: str | os.PathLike[str] | None) -> dict[str, str]:
     ):
         if key in os.environ:
             merged[key] = os.environ[key]
-    return merged
+    return merged, file_values
+
+
+def _resolve_dashboard_port(file_values: Mapping[str, Any]) -> int:
+    """Resolve the HTTP port with Wispbyte/container env vars supported.
+
+    Priority:
+    1. Process env: ``DASHBOARD_PORT`` -> ``SERVER_PORT`` -> ``PORT``
+    2. ``.env`` file: ``DASHBOARD_PORT`` -> ``SERVER_PORT`` -> ``PORT``
+    3. Fallback: ``8000``
+    """
+
+    candidates = (
+        (os.environ, "DASHBOARD_PORT"),
+        (os.environ, "SERVER_PORT"),
+        (os.environ, "PORT"),
+        (file_values, "DASHBOARD_PORT"),
+        (file_values, "SERVER_PORT"),
+        (file_values, "PORT"),
+    )
+    for source, key in candidates:
+        raw = source.get(key)
+        if raw is not None and str(raw).strip() != "":
+            return _read_int(source, key, 8000, minimum=1, maximum=65535)
+    return 8000
 
 
 def load_settings(env_file: str | os.PathLike[str] | None = None) -> Settings:
     """Build :class:`Settings` from ``.env`` and process environment variables."""
 
-    env = _load_env(env_file)
+    env, file_values = _load_env(env_file)
 
-    dashboard_host = _read_text(env, "DASHBOARD_HOST", "127.0.0.1")
-    dashboard_port = _read_int(env, "DASHBOARD_PORT", 8000, minimum=1, maximum=65535)
+    dashboard_host = _read_text(env, "DASHBOARD_HOST", "0.0.0.0")
+    dashboard_port = _resolve_dashboard_port(file_values)
 
     dashboard_base_url = _read_text(
         env, "DASHBOARD_BASE_URL", f"http://127.0.0.1:{dashboard_port}"
@@ -261,7 +289,7 @@ def load_settings(env_file: str | os.PathLike[str] | None = None) -> Settings:
         backup_interval_hours=_read_int(
             env, "BACKUP_INTERVAL_HOURS", 24, minimum=0, maximum=168
         ),
-        backup_keep=_read_int(env, "BACKUP_KEEP", 14, minimum=1, maximum=60),
+        backup_keep=_read_int(env, "BACKUP_KEEP", 3, minimum=1, maximum=60),
         log_level=log_level,
         auto_sync_commands=_read_bool(env, "BOT_AUTO_SYNC_COMMANDS", True),
         dev_guild_id=_read_optional_int(env, "DISCORD_GUILD_ID"),

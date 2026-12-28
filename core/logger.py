@@ -13,8 +13,8 @@ from config import Settings
 ROOT_LOGGER_NAME = "discord_manager"
 _LOG_FORMAT = "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s"
 _DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
-_MAX_BYTES = 5 * 1024 * 1024
-_BACKUP_COUNT = 10
+_MAX_BYTES = 1 * 1024 * 1024
+_BACKUP_COUNT = 2
 
 
 class RedactingFormatter(logging.Formatter):
@@ -33,7 +33,7 @@ class RedactingFormatter(logging.Formatter):
 
 
 def _configure_console_stream() -> None:
-    """Best-effort UTF-8 console output on Windows."""
+    """Best-effort UTF-8 console output across Linux and Windows."""
 
     for stream in (sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)
@@ -115,9 +115,11 @@ def configure_logging(settings: Settings) -> logging.Logger:
     )
     dashboard_logger.addHandler(dashboard_handler)
 
-    # discord.py is chatty at INFO; warnings and errors are still captured.
+    # discord.py and httpx are chatty at INFO; warnings and errors are still captured.
     logging.getLogger("discord").setLevel(logging.WARNING)
     logging.getLogger("discord.http").setLevel(logging.WARNING)
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
     logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
 
     return app_logger

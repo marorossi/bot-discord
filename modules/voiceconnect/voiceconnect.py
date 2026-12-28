@@ -39,7 +39,7 @@ _COLOR_INFO = 0x64748B
 _COLOR_WARNING = 0xF59E0B
 _COLOR_ERROR = 0xEF4444
 
-_HEALTH_CHECK_INTERVAL = 20.0
+_HEALTH_CHECK_INTERVAL = 60.0
 _SUPPRESS_SECONDS = 10.0
 
 
@@ -207,8 +207,18 @@ class VoiceConnect(commands.Cog):
     async def _health_check(self) -> None:
         if self.bot.user is None:
             return
-        for guild in list(self.bot.guilds):
-            guild_id = guild.id
+        try:
+            desired_rows = await self.db.list_desired_voice_guilds()
+        except Exception:  # noqa: BLE001
+            logger.exception("Could not read desired voice connections during health check.")
+            return
+        if not desired_rows:
+            return
+        for row in desired_rows:
+            guild_id = int(row["guild_id"])
+            guild = self.bot.get_guild(guild_id)
+            if guild is None:
+                continue
             existing_task = self._reconnect_tasks.get(guild_id)
             if existing_task is not None and not existing_task.done():
                 continue
@@ -218,15 +228,12 @@ class VoiceConnect(commands.Cog):
             if time.monotonic() < self._suppress_until.get(guild_id, 0.0):
                 continue
             try:
-                state = await self._get_state(guild_id)
-                if not state["desired_connected"]:
-                    continue
                 if not await self._is_enabled(guild_id):
                     continue
                 config = await self._get_config(guild_id)
                 if not config["auto_reconnect"]:
                     continue
-                target_id = state.get("channel_id") or config.get("default_channel_id")
+                target_id = row.get("channel_id") or config.get("default_channel_id")
                 if target_id is None:
                     continue
             except Exception:  # noqa: BLE001

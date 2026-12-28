@@ -45,7 +45,7 @@ def make_settings(tmp_path, **overrides: Any) -> Settings:
         "discord_client_secret": "",
         "discord_redirect_uri": "http://testserver/auth/callback",
         "dashboard_base_url": "http://testserver",
-        "dashboard_host": "127.0.0.1",
+        "dashboard_host": "0.0.0.0",
         "dashboard_port": 8000,
         "dashboard_secret_key": "k" * 48,
         "session_cookie_name": "dm_session",

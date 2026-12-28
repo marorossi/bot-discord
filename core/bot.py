@@ -58,6 +58,8 @@ class ManagementBot(commands.Bot):
             command_prefix=commands.when_mentioned,
             intents=intents,
             help_command=None,
+            max_messages=None,
+            chunk_guilds_at_startup=False,
             allowed_mentions=discord.AllowedMentions.none(),
             activity=discord.Activity(
                 type=discord.ActivityType.watching, name="over your server"
