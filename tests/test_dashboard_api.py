@@ -944,9 +944,28 @@ def test_settings_payload_diagnostics_and_permissions(env, monkeypatch):
     assert diagnostics["oauth_configured"] is True
     assert diagnostics["last_backup_at"] is None
     assert diagnostics["last_backup_file"] is None
+    assert diagnostics["backup_interval_hours"] == 24
+    assert diagnostics["backup_keep"] == 3
     assert body["planned_module_count"] == 7
     assert_no_secrets(response.text)
     assert session.csrf not in response.text
+
+    # Global commands are shown and deduplicated even when guild-scoped lookup is empty.
+    env.bot.tree = SimpleNamespace(
+        get_commands=lambda guild=None: (
+            [SimpleNamespace(qualified_name="join", name="join", description="Guild join")]
+            if guild is not None
+            else [
+                SimpleNamespace(qualified_name="join", name="join", description="Global join"),
+                SimpleNamespace(qualified_name="leave", name="leave", description="Global leave"),
+            ]
+        )
+    )
+    merged = client.get(f"/api/guilds/{GUILD_ID}/settings").json()
+    assert merged["commands"] == [
+        {"name": "join", "description": "Guild join"},
+        {"name": "leave", "description": "Global leave"},
+    ]
 
     # Beta's bot member lacks Connect, so Phase 1 permissions are not met.
     beta = client.get(f"/api/guilds/{GUILD2_ID}/settings").json()

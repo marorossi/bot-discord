@@ -392,3 +392,51 @@ def test_hash_session_token_and_origin_normalization():
     assert _normalized_origin("http://127.0.0.1:8000/") == "http://127.0.0.1:8000"
     with pytest.raises(ValueError):
         _normalized_origin("not-a-url")
+
+
+# ---------------------------------------------------------------------------
+# Slash command sync
+# ---------------------------------------------------------------------------
+def test_sync_application_commands_copies_global_to_dev_guild(tmp_path):
+    import asyncio
+    from unittest.mock import AsyncMock
+
+    from core.bot import ManagementBot
+    from core.database import Database
+    from tests.helpers import GUILD_ID
+
+    calls: list[tuple[str, int | None]] = []
+
+    async def scenario():
+        settings = make_settings(tmp_path, dev_guild_id=GUILD_ID)
+        db = Database(settings.database_path)
+        await db.initialize()
+        bot = ManagementBot(settings, db)
+
+        def fake_copy_global_to(*, guild):
+            calls.append(("copy", guild.id))
+
+        async def fake_sync(*, guild=None):
+            calls.append(("sync", guild.id if guild is not None else None))
+            return [SimpleNamespace(name="join")]
+
+        bot.tree.copy_global_to = fake_copy_global_to
+        bot.tree.sync = fake_sync
+
+        assert await bot.sync_application_commands() is True
+        assert calls == [("copy", GUILD_ID), ("sync", GUILD_ID)]
+        assert bot.command_sync_info["ok"] is True
+        assert bot.command_sync_info["scope"] == "guild"
+        assert bot.command_sync_info["count"] == 1
+
+        # Global sync should not call copy_global_to.
+        calls.clear()
+        global_settings = make_settings(tmp_path, dev_guild_id=None)
+        global_bot = ManagementBot(global_settings, db)
+        global_bot.tree.copy_global_to = fake_copy_global_to
+        global_bot.tree.sync = AsyncMock(side_effect=fake_sync)
+        assert await global_bot.sync_application_commands() is True
+        assert calls == [("sync", None)]
+        assert global_bot.command_sync_info["scope"] == "global"
+
+    asyncio.run(scenario())

@@ -517,12 +517,19 @@ async def build_settings_payload(
     get_commands = getattr(tree, "get_commands", None)
     if callable(get_commands):
         try:
-            for command in get_commands(guild=guild):
+            seen_commands: set[str] = set()
+            guild_commands = list(get_commands(guild=guild))
+            try:
+                global_commands = list(get_commands())
+            except TypeError:
+                global_commands = []
+            for command in (*guild_commands, *global_commands):
                 name = getattr(command, "qualified_name", None) or getattr(
                     command, "name", None
                 )
-                if not name:
+                if not name or str(name) in seen_commands:
                     continue
+                seen_commands.add(str(name))
                 commands.append(
                     {
                         "name": str(name),
@@ -567,6 +574,8 @@ async def build_settings_payload(
             "database_size_bytes": db_stats.get("size_bytes", 0),
             "last_backup_at": last_backup_at,
             "last_backup_file": last_backup_file,
+            "backup_interval_hours": settings.backup_interval_hours,
+            "backup_keep": settings.backup_keep,
             "command_sync": snapshot.get("command_sync", {}),
             "oauth_scopes": ["identify", "guilds"],
             "session_hours": settings.session_hours,

@@ -109,6 +109,7 @@ class ManagementBot(commands.Bot):
         at = utc_now()
         try:
             if sync_guild is not None:
+                self.tree.copy_global_to(guild=sync_guild)
                 synced = await self.tree.sync(guild=sync_guild)
             else:
                 synced = await self.tree.sync()
